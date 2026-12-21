@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import {defaults,localize,review,buildModel} from './model.mjs';
+import {sampleData} from './demo.mjs';
+import {importArchive} from './import.mjs';
+import yazl from 'yazl';
+import {pipeline} from 'node:stream/promises';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+const data=sampleData().records;
+const make=(records,settings={})=>{
+  const opts={...defaults,...settings};
+  return buildModel(review(localize(records,opts.zone),opts),opts);
+};
+const m=make(data);
+assert.equal(m.slides.length,13);
+assert.equal(m.duration,1440);
+assert.equal(m.cuts.at(-1),1440);
+assert.equal(m.runs.length,data.length);
+assert.equal(m.pb,null);
+const one={...data[0],utc:Date.UTC(2024,11,31,18),points:[],gear:''};
+const simple=make([one]);
+assert.equal(simple.year,2025);
+assert.equal(simple.slides.length,13);
+assert.equal(simple.slides[8].kind,'monthlyPace');
+assert.equal(make([one],{zone:'UTC'}).year,2024);
+const duplicate=[{...data[0],format:'GPX'},{...data[0],id:'second',format:'FIT'}];
+assert.equal(make(duplicate).runs[0].id,'second');
+assert.equal(make(duplicate,{choices:{'0':'both'}}).runs.length,2);
+assert.equal(make(data,{pb:'0'}).slides.at(-1).run,'0');
+assert.equal(make(data,{places:{Jakarta:'Bandung'}}).slides[7].kind,'weekday');
+const many=make(data.slice(0,7).map((r,i)=>({...r,city:'Kota '+i})),{allCities:true});
+assert.equal(many.slides.length,17);
+assert.equal(many.duration,17*96);
+const dir=await fs.promises.mkdtemp(path.join(os.tmpdir(),'rewind-check-'));
+try{
+  const file=path.join(dir,'test.zip');
+  const zip=new yazl.ZipFile();
+  const done=pipeline(zip.outputStream,fs.createWriteStream(file));
+  zip.addBuffer(Buffer.from('Activity Date,Activity Type,Distance,Filename,Distance\n2025-01-02 05:10:00,Run,5.33,activities/a.gpx,5333\n2025-01-03 07:08:09,Ride,33,,33000\n'),'nested/activities.csv');
+  zip.addBuffer(Buffer.from('<gpx><trk><trkseg><trkpt lat="-6.21" lon="106.81"/><trkpt lat="-6.20" lon="106.84"/></trkseg></trk></gpx>'),'nested/activities/a.gpx');
+  zip.end();await done;
+  const {records}=await importArchive(file);
+  assert.equal(records.length,1);
+  assert.equal(records[0].km,5.333);
+  assert.equal(records[0].city,'Jakarta');
+}finally{await fs.promises.rm(dir,{recursive:true,force:true})}
+console.log('OK · impor ZIP, tahun, duplikat, GPS, sepatu, kota, PB, durasi');

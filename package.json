@@ -1,0 +1,33 @@
+{
+  "name": "runrewind",
+  "private": true,
+  "scripts": {
+    "start": "node rewind/server.mjs",
+    "test": "node rewind/check.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource/archivo-black": "latest",
+    "@fontsource/barlow": "latest",
+    "@garmin/fitsdk": "^21.223.0",
+    "@remotion/bundler": "^4.0.550",
+    "@remotion/cli": "4.0.550",
+    "@remotion/player": "^4.0.550",
+    "@remotion/renderer": "^4.0.550",
+    "all-the-cities": "^3.1.0",
+    "csv-parse": "^7.0.3",
+    "esbuild": "^0.28.2",
+    "fast-xml-parser": "^5.12.1",
+    "lucide-react": "^1.94.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "remotion": "4.0.550",
+    "yauzl": "^3.4.0",
+    "yazl": "^3.3.1"
+  },
+  "description": "Local Strava running recap generator for vertical PNG posters and Remotion videos",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/knopnine/runrewind.git"
+  }
+}
