@@ -30,7 +30,7 @@ Buka **[http://127.0.0.1:3415](http://127.0.0.1:3415/)**. Untuk pemakaian beriku
 
 Hubungkan repositori ke proyek Vercel dengan direktori root di folder yang berisi `package.json`. Konfigurasi `vercel.json` menjalankan `npm run build` dan menerbitkan folder `dist`. Gunakan Node.js 24 pada pengaturan proyek.
 
-Pilih **Coba data contoh** untuk membuka editor dan melihat pratinjau poster serta video. Untuk mengimpor arsip Strava sendiri atau mengunduh hasil, jalankan aplikasi lokal dengan `npm start`.
+Pilih **Pilih ZIP Strava** untuk membuka arsip akun atau **Coba data contoh** untuk melihat contoh. Di Vercel, arsip dibaca di browser tanpa mengirim data aktivitas ke server. Data sesi hilang saat halaman dimuat ulang. Untuk mengunduh hasil, jalankan aplikasi lokal dengan `npm start`.
 
 ## Buat rekap sendiri
 

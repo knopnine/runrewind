@@ -49,24 +49,58 @@ function Showcase(){
 }
 function Landing({open}){
   const input=useRef();
+  const importer=useRef(null);
   const [loading,setLoading]=useState(false),[error,setError]=useState(''),[drag,setDrag]=useState(false);
+  const [progress,setProgress]=useState(0);
+  useEffect(()=>{
+    if (!__HOSTED_PREVIEW__) return;
+    const worker=new Worker('/import-worker.js',{type:'module'});
+    importer.current=worker;
+    worker.onerror=()=>{worker.terminate();if(importer.current===worker)importer.current=null};
+    return ()=>{importer.current?.terminate();importer.current=null};
+  },[]);
+  function cancel(){
+    importer.current?.terminate();
+    importer.current=null;
+    setLoading(false);
+  }
+  function importInBrowser(file){
+    const worker=importer.current??new Worker('/import-worker.js',{type:'module'});
+    importer.current=worker;
+    const fail=message=>{
+      cancel();
+      setError('ZIP belum bisa dibaca. '+message);
+    };
+    worker.onerror=()=>fail('Pemuatan pemroses arsip gagal. Coba lagi.');
+    worker.onmessage=({data:result})=>{
+      if(result.error)fail(result.error);
+      else if(result.data)open(result.data);
+      else setProgress(result.progress);
+    };
+    worker.postMessage(file);
+  }
   async function load(file){
     if(!file||loading)return;
     if(!/\.zip$/i.test(file.name))return setError('Pilih file berformat ZIP dari ekspor akun Strava.');
-    setLoading(true);setError('');
-    try{open(await request('import',file))}
+    setLoading(true);setError('');setProgress(0);
+    try{
+      if(__HOSTED_PREVIEW__)importInBrowser(file);
+      else open(await request('import',file));
+    }
     catch(e){setError('ZIP belum bisa dibaca. '+e.message);setLoading(false)}
   }
   return <main className="landing">
     <section className="copy">
       <div className="eyebrow"><i/> STRAVA RUN WRAP</div>
       <h1>Setahun lari,<br/><em>satu cerita.</em></h1>
-      <p className="intro">{__HOSTED_PREVIEW__?'Jelajahi poster dan video rekap lari dengan data contoh.':'Ubah arsip Strava kamu jadi 13 poster dan satu video rekap lari yang siap dibagikan.'}</p>
-      {__HOSTED_PREVIEW__?<p>Gunakan aplikasi lokal untuk mengimpor ZIP Strava dan mengunduh hasil.</p>:<div className={'uploadbox'+(drag?' active':'')} onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);load(e.dataTransfer.files[0])}}>
+      <p className="intro">{__HOSTED_PREVIEW__?'Buka arsip Strava untuk melihat pratinjau poster dan video rekap lari.':'Ubah arsip Strava kamu jadi 13 poster dan satu video rekap lari yang siap dibagikan.'}</p>
+      <div className={'uploadbox'+(drag?' active':'')} onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);load(e.dataTransfer.files[0])}}>
         <input hidden ref={input} type="file" accept=".zip,application/zip" onChange={e=>{load(e.target.files[0]);e.target.value=''}}/>
         <button disabled={loading} className="primary" onClick={()=>input.current.click()}>{loading?<><LoaderCircle className="spin"/> Membaca aktivitas…</>:<><Upload/> Pilih ZIP Strava</>}</button>
-        <span>{loading?'Memproses data di perangkat ini':'atau tarik file ke sini'}</span>
-      </div>}
+        <span>{loading?__HOSTED_PREVIEW__?'Diproses di browser · '+Math.round(progress*100)+'%':'Memproses data di perangkat ini':'atau tarik file ke sini'}</span>
+        {__HOSTED_PREVIEW__&&loading&&<button className="quiet" onClick={cancel}>Batalkan</button>}
+      </div>
+      {__HOSTED_PREVIEW__&&<p>Arsip Strava tetap di perangkat ini. Gunakan aplikasi lokal untuk mengunduh hasil.</p>}
       {error&&<p className="error" role="alert">{error}</p>}
       <button className="demo" disabled={loading} onClick={()=>open({...sampleData(),id:'demo'})}><Play size={16} fill="currentColor"/>Coba data contoh<ArrowRight size={16}/></button>
     </section>
@@ -107,7 +141,7 @@ function Editor({data,reset}){
     }catch(e){setJob({error:e.message})}
   }
   return <main className="workspace">
-    <div className="boardhead"><button className="quiet" disabled={busy} onClick={reset}><ArrowLeft/>{__HOSTED_PREVIEW__?'Kembali':'Ganti file'}</button>
+    <div className="boardhead"><button className="quiet" disabled={busy} onClick={reset}><ArrowLeft/>{__HOSTED_PREVIEW__&&data.id==='demo'?'Kembali':'Ganti file'}</button>
       <span>{data.id==='demo'?'Data contoh · ':''}{year} / {runs.length} sesi / {fmt(model.total)} km</span></div>
     <div className="board">
       <section className="settings"><h2><SlidersHorizontal/>Atur rekap</h2>
@@ -169,11 +203,11 @@ function App(){
   const [data,open]=useState(null);
   const dialog=useRef();
   return <>
-    <header><div className="wrapper"><Brand/><nav><span><ShieldCheck/>{__HOSTED_PREVIEW__?'Pratinjau publik':'Diproses lokal'}</span><button className="quiet" onClick={()=>dialog.current.showModal()}><HelpCircle/>Panduan</button></nav></div></header>
-    <div className="wrapper">{data?<Editor data={data} reset={()=>{if(data.id!=='demo')request('forget',{id:data.id}).catch(()=>{});open(null)}}/>:<Landing open={open}/>}
+    <header><div className="wrapper"><Brand/><nav><span><ShieldCheck/>{__HOSTED_PREVIEW__?'Diproses di browser':'Diproses lokal'}</span><button className="quiet" onClick={()=>dialog.current.showModal()}><HelpCircle/>Panduan</button></nav></div></header>
+    <div className="wrapper">{data?<Editor data={data} reset={()=>{if(!__HOSTED_PREVIEW__&&data.id!=='demo')request('forget',{id:data.id}).catch(()=>{});open(null)}}/>:<Landing open={open}/>}
     <footer><span><Images/>{__HOSTED_PREVIEW__?'Pratinjau poster':'13 poster PNG'}</span><span><FilmIcon/>Video 60 detik</span>{!__HOSTED_PREVIEW__&&<span><ShieldCheck/>Tanpa unggah ke cloud</span>}</footer></div>
     <dialog ref={dialog}><button className="close" aria-label="Tutup" onClick={()=>dialog.current.close()}><X/></button>
-      {__HOSTED_PREVIEW__?<><h2>Cara mencoba pratinjau</h2><p>Pilih <strong>Coba data contoh</strong>, lalu atur rekap dan buka tab Poster atau Video. Gunakan aplikasi lokal untuk memakai arsip Strava sendiri atau mengunduh hasil.</p></>:<>
+      {__HOSTED_PREVIEW__?<><h2>Cara membuat pratinjau</h2><ol><li>Unduh arsip akun dari pengaturan Strava.</li><li>Pilih ZIP yang berisi <strong>activities.csv</strong> atau pilih <strong>Coba data contoh</strong>.</li><li>Atur rekap, lalu buka tab Poster atau Video.</li></ol><p>Arsip diproses di browser dan data sesi hilang saat halaman dimuat ulang. Gunakan aplikasi lokal untuk mengunduh hasil.</p></>:<>
       <h2>Cara membuat rekap</h2>
       <ol><li>Di situs Strava, buka pengaturan akun dan minta arsip data akun. Unduh file ZIP dari email Strava.</li>
         <li>Pilih ZIP asli yang berisi <strong>activities.csv</strong>. Periksa tahun, zona waktu, duplikat, kota, dan personal best.</li>
