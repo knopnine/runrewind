@@ -5,7 +5,7 @@ import os from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {Worker} from 'node:worker_threads';
 import {pipeline} from 'node:stream/promises';
-import {build} from 'esbuild';
+import {bundle} from './bundle.mjs';
 import {sampleData} from './demo.mjs';
 import {defaults,localize,review,buildModel} from './model.mjs';
 import {render} from './render.mjs';
@@ -19,7 +19,7 @@ let queue=Promise.resolve();
 const assets=new Map();
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.woff2':'font/woff2','.woff':'font/woff','.mp4':'video/mp4','.zip':'application/zip','.png':'image/png','.wav':'audio/wav'};
 async function compile(){
-  const result=await build({entryPoints:['rewind/web.jsx'],bundle:true,write:false,outdir:'dist',format:'esm',minify:true,loader:{'.woff2':'file','.woff':'file'},define:{'process.env.NODE_ENV':'"production"'}});
+  const result=await bundle({outdir:'dist',write:false});
   for(const f of result.outputFiles)assets.set('/'+path.basename(f.path),f.contents);
   assets.set('/',await fs.promises.readFile('rewind/index.html'));
 }

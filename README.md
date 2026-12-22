@@ -26,6 +26,12 @@ npm start
 
 Buka **[http://127.0.0.1:3415](http://127.0.0.1:3415/)**. Untuk pemakaian berikutnya cukup jalankan `npm start` dari folder proyek. Tekan `Ctrl+C` di terminal untuk menghentikan server setelah unduhan selesai.
 
+### Pratinjau publik di Vercel
+
+Hubungkan repositori ke proyek Vercel dengan direktori root di folder yang berisi `package.json`. Konfigurasi `vercel.json` menjalankan `npm run build` dan menerbitkan folder `dist`. Gunakan Node.js 24 pada pengaturan proyek.
+
+Pilih **Coba data contoh** untuk membuka editor dan melihat pratinjau poster serta video. Untuk mengimpor arsip Strava sendiri atau mengunduh hasil, jalankan aplikasi lokal dengan `npm start`.
+
 ## Buat rekap sendiri
 
 1. **Siapkan arsip Strava.** Minta ekspor data akun dari pengaturan akun di situs Strava. Simpan file ZIP dari email Strava dalam bentuk aslinya. Aplikasi mencari `activities.csv` dan berkas rute di dalam ZIP ini.

@@ -2,6 +2,7 @@
   "name": "runrewind",
   "private": true,
   "scripts": {
+    "build": "node rewind/build-preview.mjs",
     "start": "node rewind/server.mjs",
     "test": "node rewind/check.mjs"
   },

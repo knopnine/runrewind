@@ -61,12 +61,12 @@ function Landing({open}){
     <section className="copy">
       <div className="eyebrow"><i/> STRAVA RUN WRAP</div>
       <h1>Setahun lari,<br/><em>satu cerita.</em></h1>
-      <p className="intro">Ubah arsip Strava kamu jadi 13 poster dan satu video rekap lari yang siap dibagikan.</p>
-      <div className={'uploadbox'+(drag?' active':'')} onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);load(e.dataTransfer.files[0])}}>
+      <p className="intro">{__HOSTED_PREVIEW__?'Jelajahi poster dan video rekap lari dengan data contoh.':'Ubah arsip Strava kamu jadi 13 poster dan satu video rekap lari yang siap dibagikan.'}</p>
+      {__HOSTED_PREVIEW__?<p>Gunakan aplikasi lokal untuk mengimpor ZIP Strava dan mengunduh hasil.</p>:<div className={'uploadbox'+(drag?' active':'')} onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);load(e.dataTransfer.files[0])}}>
         <input hidden ref={input} type="file" accept=".zip,application/zip" onChange={e=>{load(e.target.files[0]);e.target.value=''}}/>
         <button disabled={loading} className="primary" onClick={()=>input.current.click()}>{loading?<><LoaderCircle className="spin"/> Membaca aktivitas…</>:<><Upload/> Pilih ZIP Strava</>}</button>
         <span>{loading?'Memproses data di perangkat ini':'atau tarik file ke sini'}</span>
-      </div>
+      </div>}
       {error&&<p className="error" role="alert">{error}</p>}
       <button className="demo" disabled={loading} onClick={()=>open({...sampleData(),id:'demo'})}><Play size={16} fill="currentColor"/>Coba data contoh<ArrowRight size={16}/></button>
     </section>
@@ -107,7 +107,7 @@ function Editor({data,reset}){
     }catch(e){setJob({error:e.message})}
   }
   return <main className="workspace">
-    <div className="boardhead"><button className="quiet" disabled={busy} onClick={reset}><ArrowLeft/>Ganti file</button>
+    <div className="boardhead"><button className="quiet" disabled={busy} onClick={reset}><ArrowLeft/>{__HOSTED_PREVIEW__?'Kembali':'Ganti file'}</button>
       <span>{data.id==='demo'?'Data contoh · ':''}{year} / {runs.length} sesi / {fmt(model.total)} km</span></div>
     <div className="board">
       <section className="settings"><h2><SlidersHorizontal/>Atur rekap</h2>
@@ -150,14 +150,14 @@ function Editor({data,reset}){
         {!video?<div className="navslides"><button aria-label="Poster sebelumnya" onClick={()=>goto((i+n-1)%n)}><ChevronLeft/></button><span>{pad(i+1)} / {pad(n)}</span><button aria-label="Poster berikutnya" onClick={()=>goto((i+1)%n)}><ChevronRight/></button></div>:<p>{Math.round(model.duration/fps)} detik · {opts.music?'Dengan musik':'Tanpa musik'}</p>}
       </section>
       <aside>
-        <section className="export">
+        {!__HOSTED_PREVIEW__&&<section className="export">
           <h2>Ekspor rekap</h2>
           <p>1080 × 1920 px · Format story 9:16</p>
           <button disabled={busy} className="primary" onClick={()=>download('posters')}><FileArchive/>{n} poster PNG <span>ZIP</span></button>
           <button disabled={busy} className="secondary" onClick={()=>download('video')}><FilmIcon/>Video {Math.round(model.duration/fps)} detik <span>MP4</span></button>
           {!video&&<button disabled={busy} className="quiet" onClick={()=>download('single')}><ImageIcon/>Ekspor poster {pad(i+1)} saja</button>}
           {job&&<div role="status">{job.error?<p className="error">{job.error}</p>:job.filename?<a className="primary" href={'/api/download/'+job.key} download={job.filename}><Download/>Unduh {job.filename.split('.').at(-1).toUpperCase()}</a>:<><progress value={job.progress} max="100"/><p>{job.message} · {job.progress}%</p></>}</div>}
-        </section>
+        </section>}
         <section className="list"><h2><Images/>Urutan slide</h2>
           {model.slides.map((s,j)=><button key={j} className={i===j&&!video?'selected':''} onClick={()=>goto(j)}><span>{pad(j+1)}</span>{s.label}{i===j&&!video&&<ChevronRight/>}</button>)}
         </section>
@@ -169,15 +169,16 @@ function App(){
   const [data,open]=useState(null);
   const dialog=useRef();
   return <>
-    <header><div className="wrapper"><Brand/><nav><span><ShieldCheck/>Diproses lokal</span><button className="quiet" onClick={()=>dialog.current.showModal()}><HelpCircle/>Panduan</button></nav></div></header>
+    <header><div className="wrapper"><Brand/><nav><span><ShieldCheck/>{__HOSTED_PREVIEW__?'Pratinjau publik':'Diproses lokal'}</span><button className="quiet" onClick={()=>dialog.current.showModal()}><HelpCircle/>Panduan</button></nav></div></header>
     <div className="wrapper">{data?<Editor data={data} reset={()=>{if(data.id!=='demo')request('forget',{id:data.id}).catch(()=>{});open(null)}}/>:<Landing open={open}/>}
-    <footer><span><Images/>13 poster PNG</span><span><FilmIcon/>Video 60 detik</span><span><ShieldCheck/>Tanpa unggah ke cloud</span></footer></div>
+    <footer><span><Images/>{__HOSTED_PREVIEW__?'Pratinjau poster':'13 poster PNG'}</span><span><FilmIcon/>Video 60 detik</span>{!__HOSTED_PREVIEW__&&<span><ShieldCheck/>Tanpa unggah ke cloud</span>}</footer></div>
     <dialog ref={dialog}><button className="close" aria-label="Tutup" onClick={()=>dialog.current.close()}><X/></button>
+      {__HOSTED_PREVIEW__?<><h2>Cara mencoba pratinjau</h2><p>Pilih <strong>Coba data contoh</strong>, lalu atur rekap dan buka tab Poster atau Video. Gunakan aplikasi lokal untuk memakai arsip Strava sendiri atau mengunduh hasil.</p></>:<>
       <h2>Cara membuat rekap</h2>
       <ol><li>Di situs Strava, buka pengaturan akun dan minta arsip data akun. Unduh file ZIP dari email Strava.</li>
         <li>Pilih ZIP asli yang berisi <strong>activities.csv</strong>. Periksa tahun, zona waktu, duplikat, kota, dan personal best.</li>
         <li>Pratinjau poster dan video, pilih format ekspor, lalu klik Unduh setelah render selesai.</li></ol>
-      <p>ZIP diproses di komputer ini. File sementara ekspor tersedia selama satu jam saat aplikasi berjalan. Periksa rute GPS dan nama sebelum membagikan hasil.</p>
+      <p>ZIP diproses di komputer ini. File sementara ekspor tersedia selama satu jam saat aplikasi berjalan. Periksa rute GPS dan nama sebelum membagikan hasil.</p></>}
       <button className="primary" onClick={()=>dialog.current.close()}><Check/>Mengerti</button>
     </dialog>
   </>;
